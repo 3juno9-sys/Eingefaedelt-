@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>EINGEFÄDELT</title>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#1b1b1b;--line:#333;--muted:#aaa;--accent:#ef4444;--green:#22c55e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f7f7;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:620px;margin:auto;padding:24px 16px 48px}.brand{text-align:center;margin:12px 0 24px}.brand h1{font-size:clamp(2.2rem,10vw,3.6rem);letter-spacing:.08em;margin:0}.brand p{color:var(--muted);font-size:.75rem;letter-spacing:.2em;margin:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+h2{font-size:1.15rem;margin:0 0 12px}label{display:block;color:var(--muted);font-size:.85rem;margin:12px 0 6px}
+input,button{width:100%;border-radius:12px;padding:13px 14px;font:inherit}input{background:#111;border:1px solid #444;color:white}
+button{border:0;background:var(--accent);color:white;font-weight:750;cursor:pointer;margin-top:10px}
+button.secondary{background:#333}button.success{background:var(--green);color:#07130a}button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.muted{color:var(--muted)}.small{font-size:.82rem}.hidden{display:none!important}
+.code{font-size:2rem;letter-spacing:.22em;font-weight:850;text-align:center;padding:8px}.player{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.player:last-child{border:0}
+.mission{background:#111;border:1px solid #444;border-radius:14px;padding:16px;margin:12px 0}.target{font-size:1.25rem;font-weight:800}.task{font-size:1.05rem;line-height:1.45;margin-top:10px}
+.notice{padding:12px;border-radius:12px;background:#252525;color:#ddd;font-size:.85rem}.error{color:#fca5a5}.pill{display:inline-block;border-radius:99px;background:#263b2b;color:#9ae6a8;padding:5px 10px;font-size:.75rem}
+footer{color:#777;text-align:center;font-size:.75rem;margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+  <header class="brand"><h1>EINGEFÄDELT</h1><p>DAS GEHEIME MISSIONS-SPIEL</p></header>
+  <section id="setup" class="card">
+    <h2>Eine Spielrunde starten</h2>
+    <p class="muted small">Erstelle eine Runde oder tritt mit einem Einladungscode bei. Jede Person braucht nur einen Namen, kein Konto.</p>
+    <label for="name">Dein Name</label><input id="name" maxlength="24" placeholder="z. B. Jan">
+    <button id="createBtn">Neue Runde erstellen</button>
+    <div style="height:12px"></div>
+    <label for="joinCode">Einladungscode</label><input id="joinCode" maxlength="6" placeholder="ABC123" autocapitalize="characters">
+    <button id="joinBtn" class="secondary">Runde beitreten</button>
+    <p id="setupError" class="error small"></p>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="card">
+      <div class="row"><div><span class="pill">LIVE-RUNDE</span></div><div class="muted small" style="text-align:right">Code</div></div>
+      <div id="roomCode" class="code"></div>
+      <div class="row"><button id="copyBtn" class="secondary">Code kopieren</button><button id="leaveBtn" class="secondary">Zur Startseite</button></div>
+    </div>
+    <div class="card">
+      <h2>Deine geheime Mission</h2>
+      <div id="missionArea" class="mission"><p class="muted">Mission wird geladen …</p></div>
+      <button id="doneBtn" class="success" disabled>GESCHAFFT! +1 PUNKT</button>
+      <p id="missionMsg" class="muted small"></p>
+    </div>
+    <div class="card">
+      <h2>Punktestand <span class="muted small">(live)</span></h2>
+      <div id="scoreboard"></div>
+    </div>
+    <div class="notice">Spiel fair: Niemand muss etwas tun, womit er sich unwohl fühlt. Missionen sollen harmlos und freiwillig bleiben.</div>
+    <p id="gameError" class="error small"></p>
+  </section>
+  <footer>Einfach im Browser öffnen · Kostenlos mit Firebase Spark-Tarif</footer>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getDatabase, ref, get, set, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+/* 1) Firebase Console > Project settings > Your apps: hier deine Web-Konfiguration einsetzen. */
+const firebaseConfig = {
+  apiKey: "AIzaSyDZ0lGwt0yuCGjH4pQ9aqeAE1JFXBpcgkE",
+  authDomain: "eingefaedelt-30178.firebaseapp.com",
+  databaseURL: "https://eingefaedelt-30178-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "eingefaedelt-30178",
+  storageBucket: "eingefaedelt-30178.firebasestorage.app",
+  messagingSenderId: "172269689152",
+  appId: "1:172269689152:web:a9ec2ae20e95152f5902a5"
+};
+
+const TASKS = [
+"Bringe deine Zielperson dazu, dreimal deinen Namen zu sagen.",
+"Bringe deine Zielperson dazu, ein Selfie mit dir zu machen.",
+"Bringe deine Zielperson dazu, das Wort «Legende» zu sagen.",
+"Bringe deine Zielperson dazu, dir freiwillig einen Gegenstand zu zeigen.",
+"Bringe deine Zielperson dazu, ein Lied zu summen.",
+"Bringe deine Zielperson dazu, dich nach der Uhrzeit zu fragen.",
+"Bringe deine Zielperson dazu, dir ein Kompliment zu machen.",
+"Bringe deine Zielperson dazu, einen Witz zu erzählen.",
+"Bringe deine Zielperson dazu, sich freiwillig neben dich zu setzen.",
+"Bringe deine Zielperson dazu, ein Tier nachzuahmen.",
+"Bringe deine Zielperson dazu, eine kurze Geschichte zu erzählen.",
+"Bringe deine Zielperson dazu, mit dir ein Foto zu machen.",
+"Bringe deine Zielperson dazu, das Wort «Eingefädelt» zu sagen.",
+"Bringe deine Zielperson dazu, dir eine High-Five zu geben.",
+"Bringe deine Zielperson dazu, eine bestimmte Farbe zu nennen.",
+"Bringe deine Zielperson dazu, dir eine Frage zu stellen.",
+"Bringe deine Zielperson dazu, mit dir ein kurzes Spiel zu spielen.",
+"Bringe deine Zielperson dazu, einen Gegenstand zu suchen.",
+"Bringe deine Zielperson dazu, ein Kompliment über jemand anderen zu machen.",
+"Bringe deine Zielperson dazu, freiwillig etwas zu erzählen."
+];
+
+const $ = id => document.getElementById(id);
+let app, auth, db, uid, currentCode, currentName, busy=false, stopPublic=null, stopPrivate=null;
+const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function randomCode(){let s="";for(let i=0;i<6;i++)s+=alphabet[Math.floor(Math.random()*alphabet.length)];return s;}
+function newMission(players, selfUid){
+  const others=Object.entries(players||{}).filter(([id,p])=>id!==selfUid);
+  if(!others.length) return {target:"Noch niemand",task:"Warte, bis mindestens eine weitere Person beigetreten ist."};
+  const [targetUid,target]=others[Math.floor(Math.random()*others.length)];
+  return {targetUid,target:target.name,task:TASKS[Math.floor(Math.random()*TASKS.length)],createdAt:Date.now()};
+}
+function showError(id,msg){$(id).textContent=msg;}
+function firebaseReady(){
+  return firebaseConfig.apiKey.startsWith("HIER_")===false &&
+    firebaseConfig.projectId.startsWith("HIER-")===false;
+}
+async function connect(){
+  if(!firebaseReady()) throw new Error("Firebase ist noch nicht eingerichtet. Bitte zuerst die Anleitung in README.txt befolgen.");
+  if(!app){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);}
+  if(!auth.currentUser) await signInAnonymously(auth);
+  uid=auth.currentUser.uid;
+}
+async function createRoom(){
+  await connect();
+  currentName=$("name").value.trim();
+  if(!currentName) throw new Error("Bitte gib deinen Namen ein.");
+  let code, exists=true;
+  for(let i=0;i<8&&exists;i++){code=randomCode();exists=(await get(ref(db,`rooms/${code}/public`))).exists();}
+  if(exists) throw new Error("Es konnte kein freier Einladungscode erstellt werden. Bitte nochmals versuchen.");
+  currentCode=code;
+  await set(ref(db,`rooms/${code}/public`),{hostUid:uid,createdAt:Date.now(),players:{[uid]:{name:currentName,score:0,joinedAt:Date.now()}}});
+  await set(ref(db,`rooms/${code}/private/${uid}/mission`),{target:"Noch niemand",task:"Warte, bis mindestens eine weitere Person beigetreten ist."});
+  enterGame();
+}
+async function joinRoom(){
+  await connect();
+  currentName=$("name").value.trim();
+  currentCode=$("joinCode").value.trim().toUpperCase();
+  if(!currentName) throw new Error("Bitte gib deinen Namen ein.");
+  if(!/^[A-HJ-NP-Z2-9]{6}$/.test(currentCode)) throw new Error("Der Einladungscode muss aus 6 Zeichen bestehen.");
+  const roomRef=ref(db,`rooms/${currentCode}/public`), snap=await get(roomRef);
+  if(!snap.exists()) throw new Error("Diese Spielrunde wurde nicht gefunden.");
+  const room=snap.val();
+  if(Object.values(room.players||{}).some(p=>p.name.toLowerCase()===currentName.toLowerCase())) throw new Error("Diesen Namen gibt es bereits in der Runde.");
+  await set(ref(db,`rooms/${currentCode}/public/players/${uid}`),{name:currentName,score:0,joinedAt:Date.now()});
+  const updated=(await get(roomRef)).val();
+  await set(ref(db,`rooms/${currentCode}/private/${uid}/mission`),newMission(updated.players,uid));
+  // Wenn neue Person beitritt, bekommt auch der Host eine gültige Zielperson, falls er noch wartet.
+  const hostMission=ref(db,`rooms/${currentCode}/private/${room.hostUid}/mission`);
+  const hm=await get(hostMission);
+  if(hm.exists() && hm.val().target==="Noch niemand") await set(hostMission,newMission(updated.players,room.hostUid));
+  enterGame();
+}
+function enterGame(){
+  $("setup").classList.add("hidden");$("game").classList.remove("hidden");$("roomCode").textContent=currentCode;
+  if(stopPublic)stopPublic();if(stopPrivate)stopPrivate();
+  stopPublic=onValue(ref(db,`rooms/${currentCode}/public`),snap=>{
+    const room=snap.val();if(!room){showError("gameError","Die Spielrunde ist nicht mehr verfügbar.");return;}
+    const entries=Object.entries(room.players||{}).sort((a,b)=>(b[1].score||0)-(a[1].score||0));
+    $("scoreboard").innerHTML=entries.map(([id,p],i)=>`<div class="player"><span>${i+1}. ${escapeHtml(p.name)} ${id===uid?'(du)':''}</span><strong>${Number(p.score)||0} Pkt.</strong></div>`).join("");
+  });
+  stopPrivate=onValue(ref(db,`rooms/${currentCode}/private/${uid}/mission`),snap=>{
+    const m=snap.val();
+    if(!m){$("missionArea").innerHTML='<p class="muted">Noch keine Mission vorhanden.</p>';$("doneBtn").disabled=true;return;}
+    $("missionArea").innerHTML=`<div class="muted small">DEINE ZIELPERSON</div><div class="target">${escapeHtml(m.target||"")}</div><div class="task">${escapeHtml(m.task||"")}</div>`;
+    $("doneBtn").disabled=!m.targetUid || busy;
+  });
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function completeMission(){
+  if(busy)return;busy=true;$("doneBtn").disabled=true;showError("gameError","");
+  try{
+    const pubRef=ref(db,`rooms/${currentCode}/public`), privRef=ref(db,`rooms/${currentCode}/private/${uid}/mission`);
+    const [roomSnap,missionSnap]=await Promise.all([get(pubRef),get(privRef)]);
+    if(!roomSnap.exists()||!missionSnap.exists())throw new Error("Die Runde oder Mission ist nicht mehr verfügbar.");
+    const room=roomSnap.val(), mission=missionSnap.val();
+    if(!mission.targetUid)throw new Error("Diese Mission kann noch nicht abgeschlossen werden.");
+    await runTransaction(ref(db,`rooms/${currentCode}/public/players/${uid}/score`),v=>(Number(v)||0)+1);
+    await set(privRef,newMission(room.players,uid));
+    $("missionMsg").textContent="Punkt erhalten! Deine nächste Mission ist bereit.";
+  }catch(e){showError("gameError",e.message||"Fehler beim Speichern.");}
+  finally{busy=false;$("doneBtn").disabled=false;}
+}
+$("createBtn").addEventListener("click",async()=>{try{showError("setupError","");$("createBtn").disabled=true;await createRoom();}catch(e){showError("setupError",e.message);}finally{$("createBtn").disabled=false;}});
+$("joinBtn").addEventListener("click",async()=>{try{showError("setupError","");$("joinBtn").disabled=true;await joinRoom();}catch(e){showError("setupError",e.message);}finally{$("joinBtn").disabled=false;}});
+$("doneBtn").addEventListener("click",completeMission);
+$("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(currentCode);$("copyBtn").textContent="Kopiert!";}catch{$("copyBtn").textContent="Code: "+currentCode;}});
+$("leaveBtn").addEventListener("click",()=>{if(stopPublic)stopPublic();if(stopPrivate)stopPrivate();currentCode=null;$("game").classList.add("hidden");$("setup").classList.remove("hidden");});
+</script>
+</body>
+</html>
