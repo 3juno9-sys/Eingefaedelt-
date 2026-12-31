@@ -11,7 +11,7 @@
           "players": {
             "$uid": {
               ".write": "auth != null && auth.uid == $uid",
-              ".validate": "newData.hasChildren(['name','score']) && newData.child('name').isString() && newData.child('name').val().length <= 24 && newData.child('score').isNumber() && newData.child('score').val() >= 0"
+              ".validate": "newData.hasChildren(['name','score']) && newData.child('name').isString() && newData.child('name').val().length <= 24 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && (!newData.hasChild('shots') || (newData.child('shots').isNumber() && newData.child('shots').val() >= 0))"
             }
           }
         },
