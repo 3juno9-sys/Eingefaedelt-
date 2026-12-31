@@ -145,19 +145,28 @@ async function joinRoom(){
   await set(ref(db,`rooms/${currentCode}/public/players/${uid}`),{name:currentName,score:0,joinedAt:Date.now()});
   const updated=(await get(roomRef)).val();
   await set(ref(db,`rooms/${currentCode}/private/${uid}/mission`),newMission(updated.players,uid));
-  // Wenn neue Person beitritt, bekommt auch der Host eine gültige Zielperson, falls er noch wartet.
-  const hostMission=ref(db,`rooms/${currentCode}/private/${room.hostUid}/mission`);
-  const hm=await get(hostMission);
-  if(hm.exists() && hm.val().target==="Noch niemand") await set(hostMission,newMission(updated.players,room.hostUid));
   enterGame();
 }
 function enterGame(){
   $("setup").classList.add("hidden");$("game").classList.remove("hidden");$("roomCode").textContent=currentCode;
   if(stopPublic)stopPublic();if(stopPrivate)stopPrivate();
-  stopPublic=onValue(ref(db,`rooms/${currentCode}/public`),snap=>{
+  let hostMissionUpdating=false;
+  stopPublic=onValue(ref(db,`rooms/${currentCode}/public`),async snap=>{
     const room=snap.val();if(!room){showError("gameError","Die Spielrunde ist nicht mehr verfügbar.");return;}
     const entries=Object.entries(room.players||{}).sort((a,b)=>(b[1].score||0)-(a[1].score||0));
     $("scoreboard").innerHTML=entries.map(([id,p],i)=>`<div class="player"><span>${i+1}. ${escapeHtml(p.name)} ${id===uid?'(du)':''}</span><strong>${Number(p.score)||0} Pkt.</strong></div>`).join("");
+    // Der Host aktualisiert nur seine eigene private Mission, sobald jemand beitritt.
+    if(room.hostUid===uid && entries.length>=2 && !hostMissionUpdating){
+      hostMissionUpdating=true;
+      try{
+        const ownMissionRef=ref(db,`rooms/${currentCode}/private/${uid}/mission`);
+        const ownMission=await get(ownMissionRef);
+        if(ownMission.exists() && ownMission.val().target==="Noch niemand"){
+          await set(ownMissionRef,newMission(room.players,uid));
+        }
+      }catch(e){showError("gameError",e.message);}
+      finally{hostMissionUpdating=false;}
+    }
   });
   stopPrivate=onValue(ref(db,`rooms/${currentCode}/private/${uid}/mission`),snap=>{
     const m=snap.val();
