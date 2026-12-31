@@ -44,7 +44,7 @@ footer{color:#777;text-align:center;font-size:.75rem;margin-top:28px}
     <div class="card">
       <h2>Deine geheime Mission</h2>
       <div id="missionArea" class="mission"><p class="muted">Mission wird geladen …</p></div>
-      <div class="row"><button id="doneBtn" class="success" disabled>GESCHAFFT! +1 PUNKT</button><button id="skipBtn" class="secondary" disabled>SKIP: Zielperson +1</button></div>
+      <div class="row"><button id="doneBtn" class="success" disabled>GESCHAFFT! +1 PUNKT</button><button id="skipBtn" class="secondary" disabled>SKIP</button></div>
       <p id="missionMsg" class="muted small"></p>
     </div>
     <div class="card">
@@ -60,7 +60,7 @@ footer{color:#777;text-align:center;font-size:.75rem;margin-top:28px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getDatabase, ref, get, set, update, onValue, onChildAdded, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { getDatabase, ref, get, set, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
 /* 1) Firebase Console > Project settings > Your apps: hier deine Web-Konfiguration einsetzen. */
 const firebaseConfig = {
@@ -74,129 +74,168 @@ const firebaseConfig = {
 };
 
 const TASKS = [
-  "Bring deine Zielperson dazu, dir ein Glas Wasser zu bringen.",
-  "Bring deine Zielperson dazu, mit dir anzustoßen.",
-  "Bring deine Zielperson dazu, dir ein alkoholfreies Getränk zu empfehlen.",
-  "Bring deine Zielperson dazu, dir eine Flasche zu reichen.",
-  "Bring deine Zielperson dazu, mit dir ein Getränk zu holen.",
-  "Bring deine Zielperson dazu, ein Gruppenfoto mit den Gläsern zu machen.",
-  "Bring deine Zielperson dazu, dir einen Getränkeuntersetzer zu geben.",
-  "Bring deine Zielperson dazu, mit dir auf den Abend anzustoßen.",
-  "Bring deine Zielperson dazu, dir ein Getränk einzuschenken.",
-  "Bring deine Zielperson dazu, dir eine Serviette zu bringen.",
-  "Bring deine Zielperson dazu, ihr Glas kurz hochzuheben.",
-  "Bring deine Zielperson dazu, mit dir die Gläser zu tauschen.",
-  "Bring deine Zielperson dazu, dir ein Getränk auf dem Tisch zu zeigen.",
-  "Bring deine Zielperson dazu, mit dir ein Foto beim Anstoßen zu machen.",
-  "Bring deine Zielperson dazu, dir eine Flasche Wasser zu holen.",
-  "Bring deine Zielperson dazu, einen Toast auszurufen.",
-  "Bring deine Zielperson dazu, mit dir einen Trinkspruch zu sagen.",
-  "Bring deine Zielperson dazu, dir ein leeres Glas zu reichen.",
-  "Bring deine Zielperson dazu, mit dir die Getränke auf dem Tisch zu sortieren.",
-  "Bring deine Zielperson dazu, ein Getränk für ein Foto hochzuhalten.",
-  "Bring deine Zielperson dazu, dir einen Snack zum Getränk anzubieten.",
-  "Bring deine Zielperson dazu, mit dir ein Getränk auszusuchen.",
-  "Bring deine Zielperson dazu, dir einen Strohhalm zu bringen.",
-  "Bring deine Zielperson dazu, mit dir auf einem Gruppenfoto anzustoßen.",
-  "Bring deine Zielperson dazu, ihr Getränk kurz abzustellen.",
-  "Bring deine Zielperson dazu, dir ein Glas hinzustellen.",
-  "Bring deine Zielperson dazu, mit dir einen alkoholfreien Cocktail zu probieren.",
-  "Bring deine Zielperson dazu, dir einen Flaschenöffner zu zeigen.",
-  "Bring deine Zielperson dazu, mit dir ein Getränk an den Tisch zu holen.",
-  "Bring deine Zielperson dazu, einen lustigen Toast zu sagen.",
-  "Bring deine Zielperson dazu, mit dir die Gläser zu zählen.",
-  "Bring deine Zielperson dazu, dir ein Getränk mit einer bestimmten Farbe zu zeigen.",
-  "Bring deine Zielperson dazu, mit dir ein Foto von den Getränken zu machen.",
-  "Bring deine Zielperson dazu, dir einen Becher zu bringen.",
-  "Bring deine Zielperson dazu, mit dir auf die Gruppe anzustoßen.",
-  "Bring deine Zielperson dazu, dir eine Flasche auf den Tisch zu stellen.",
-  "Bring deine Zielperson dazu, mit dir einen alkoholfreien Drink zu mischen.",
-  "Bring deine Zielperson dazu, einen kurzen Toast auf die Gruppe zu sagen.",
-  "Bring deine Zielperson dazu, mit dir die Gläser für ein Foto anzuheben.",
-  "Bring deine Zielperson dazu, dir eine Wasserflasche zu reichen.",
-  "Bring deine Zielperson dazu, mit dir einen Getränkenamen zu erfinden.",
-  "Bring deine Zielperson dazu, dir ein Getränk zu empfehlen.",
-  "Bring deine Zielperson dazu, mit dir auf den nächsten Spieleabend anzustoßen.",
-  "Bring deine Zielperson dazu, dir einen Untersetzer zu holen.",
-  "Bring deine Zielperson dazu, ein Gruppenfoto mit Getränken vorzuschlagen.",
-  "Bring deine Zielperson dazu, mit dir ein Glas Wasser zu trinken.",
-  "Bring deine Zielperson dazu, einen Toast mit einem lustigen Spruch zu machen.",
-  "Bring deine Zielperson dazu, dir eine Serviette unter dein Glas zu legen.",
-  "Bring deine Zielperson dazu, mit dir die Gläser bereitzustellen.",
-  "Bring deine Zielperson dazu, dir ein Getränk ohne Alkohol einzuschenken.",
-  "Bring deine Zielperson dazu, einen Toast mit einem selbst erfundenen Spruch zu sagen.",
-  "Bring deine Zielperson dazu, mit dir ein Glas Wasser zu holen.",
-  "Bring deine Zielperson dazu, mit dir ein Selfie zu machen.",
+  // --- SNUS ---
+  "Bring deine Zielperson dazu, dir einen Snus zu geben.",
+  "Bring deine Zielperson dazu, sich vor deinen Augen einen Snus zu nehmen.",
+  "Bring deine Zielperson dazu, mit dir gleichzeitig einen Snus reinzutun.",
+  "Bring deine Zielperson dazu, an deiner Snus-Dose zu riechen.",
+  "Bring deine Zielperson dazu, dir ihre Snus-Dose zu zeigen.",
+  "Bring deine Zielperson dazu, dir ihre aktuelle Snus-Sorte zu verraten.",
+  "Bring deine Zielperson dazu, den Snus aus ihrem Mund (ins Fach) rauszunehmen.",
+  "Bring deine Zielperson dazu, dir den Deckel ihrer Snus-Dose zu öffnen.",
+  "Bring deine Zielperson dazu, dir ihren gebrauchten Snus abzugeben, damit du ihn wegschmeisst.",
+  "Bring deine Zielperson dazu, eine Snus-Dose auf dem Tisch zu drehen.",
+  "Bring deine Zielperson dazu, dir zu sagen, wie viele Snus noch in ihrer Dose sind.",
+  "Bring deine Zielperson dazu, einen Snus an jemand anderen in der Runde zu verteilen.",
+  "Bring deine Zielperson dazu, die Stärke eines Snus zu erraten oder nachzuschauen.",
+  "Bring deine Zielperson dazu, dir deine Snus-Dose zu reichen.",
+  "Bring deine Zielperson dazu, kurz zu checken, ob ihr Snus noch gut sitzt.",
+  "Bring deine Zielperson dazu, über ihren ersten Snus-Absturz zu reden.",
+  "Bring deine Zielperson dazu, dir zwei Snus auf einmal anzubieten.",
+  "Bring deine Zielperson dazu, den stärksten Snus am Tisch zu benennen.",
+  "Bring deine Zielperson dazu, eine leere Snus-Dose zu entsorgen.",
+  "Bring deine Zielperson dazu, einen Snus mit dir zu tauschen.",
+
+  // --- SCHNUPF ---
+  "Bring deine Zielperson dazu, mit dir alleine einen Schnupf zu nehmen.",
+  "Bring deine Zielperson dazu, einen Schnupf mit dir auf beiden Seiten (links & rechts) zu nehmen.",
+  "Bring deine Zielperson dazu, vor einem Schnupf einen Spruch aufzusagen.",
+  "Bring deine Zielperson dazu, dir einen Schnupf anzubieten.",
+  "Bring deine Zielperson dazu, dir die Schnupfdose zu reichen.",
+  "Bring deine Zielperson dazu, sich nach einem Schnupf die Nase zu putzen.",
+  "Bring deine Zielperson dazu, mit dir mit den Schnupf-Händen abzuklatschen.",
+  "Bring deine Zielperson dazu, laut «Priis!» zu rufen.",
+  "Bring deine Zielperson dazu, einen Schnupf von deinem Handrücken zu nehmen.",
+  "Bring deine Zielperson dazu, dir einen Schnupf auf den Handrücken zu schütten.",
+  "Bring deine Zielperson dazu, mit jemand anderem als dir einen Schnupf zu nehmen.",
+  "Bring deine Zielperson dazu, nach einem Schnupf laut zu niesen (oder so zu tun).",
+  "Bring deine Zielperson dazu, die Schnupfdose aufzumachen und daran zu riechen.",
+  "Bring deine Zielperson dazu, ein Nastuch (Taschentuch) aus der Packung zu holen.",
+  "Bring deine Zielperson dazu, dir ihre Lieblings-Schnupfsorte zu nennen.",
+  "Bring deine Zielperson dazu, die Schnupfdose in die Hosentasche zu stecken.",
+  "Bring deine Zielperson dazu, auf einem Bein stehend einen Schnupf zu nehmen.",
+  "Bring deine Zielperson dazu, kurz nachzuschauen, ob sie noch Schnupf an der Nase hat.",
+  "Bring deine Zielperson dazu, beim Schnupfen mit dir anzustossen (Handrücken an Handrücken).",
+  "Bring deine Zielperson dazu, dir einen Schnupf-Spruch beizubringen.",
+
+  // --- BIER ---
+  "Bring deine Zielperson dazu, mit dir ein Bier zu exen.",
+  "Bring deine Zielperson dazu, dir ein neues Bier zu holen.",
+  "Bring deine Zielperson dazu, mit dir auf dein Wohl anzustossen.",
+  "Bring deine Zielperson dazu, dir eine Bierflasche oder -dose zu öffnen.",
+  "Bring deine Zielperson dazu, einen grossen Schluck Bier zu nehmen, direkt nachdem du getrunken hast.",
+  "Bring deine Zielperson dazu, die Bierflasche beim Trinken mit der anderen Hand zu halten.",
+  "Bring deine Zielperson dazu, dir einen Flaschenöffner zu suchen oder zu reichen.",
+  "Bring deine Zielperson dazu, laut zu rufen, was das beste Bier ist.",
+  "Bring deine Zielperson dazu, mit ihrer Bierflasche gegen deinen Schuh oder den Tisch zu klopfen.",
+  "Bring deine Zielperson dazu, ein leeres Bierglas oder eine leere Flasche wegzuräumen.",
+  "Bring deine Zielperson dazu, mit dir einen Bier-Trinkspruch aufzusagen.",
+  "Bring deine Zielperson dazu, dir ihren Bierstand (wie voll es noch ist) zu zeigen.",
+  "Bring deine Zielperson dazu, das Bier für dich kurz zu halten.",
+  "Bring deine Zielperson dazu, mit dir «Prost!» auf einer anderen Sprache zu rufen.",
+  "Bring deine Zielperson dazu, ein Bier an jemand anderen zu übergeben.",
+  "Bring deine Zielperson dazu, dir einen Deckel (Kronkorken) zu geben.",
+  "Bring deine Zielperson dazu, beim Anstossen in die Augen zu schauen.",
+  "Bring deine Zielperson dazu, sich über das letzte Bier oder einen Bier-Fail lustig zu machen.",
+  "Bring deine Zielperson dazu, die Bierflasche auf dem Tisch zu drehen.",
+  "Bring deine Zielperson dazu, ein zweites Bier zu bestellen oder aus dem Kühlschrank zu holen.",
+
+  // --- VODKA ---
+  "Bring deine Zielperson dazu, mit dir einen Vodka-Shot zu trinken.",
+  "Bring deine Zielperson dazu, dir einen Vodka-Mix einzuschenken.",
+  "Bring deine Zielperson dazu, an der Vodka-Flasche zu riechen.",
+  "Bring deine Zielperson dazu, dir die Vodka-Flasche zu reichen.",
+  "Bring deine Zielperson dazu, mit dir auf Vodka anzustossen.",
+  "Bring deine Zielperson dazu, nach einem Shot das Gesicht zu verziehen (oder laut auszuatmen).",
+  "Bring deine Zielperson dazu, einen Chaser (Nachspüler/Wasser/Saft) zu holen.",
+  "Bring deine Zielperson dazu, zu sagen, was ihr bester Vodka-Mix ist.",
+  "Bring deine Zielperson dazu, Shot-Gläser für euch bereitzustellen.",
+  "Bring deine Zielperson dazu, die Vodka-Flasche zuzuschrauben.",
+  "Bring deine Zielperson dazu, jemand anderem einen Vodka-Shot vorzuschlagen.",
+  "Bring deine Zielperson dazu, vor einem Shot laut bis drei zu zählen.",
+  "Bring deine Zielperson dazu, ihren Vodka-Drink zu probieren und zu bewerten.",
+  "Bring deine Zielperson dazu, ein Eiswürfel- oder Glas-Problem zu lösen.",
+  "Bring deine Zielperson dazu, dir einen Vodka-Shot zu bestellen oder zu holen.",
+  "Bring deine Zielperson dazu, mit dir auf die ganze Gruppe einen Vodka zu trinken.",
+  "Bring deine Zielperson dazu, das Glas kurz abzusetzen und tief durchzuatmen.",
+  "Bring deine Zielperson dazu, eine Vodka-Story von früher zu erzählen.",
+  "Bring deine Zielperson dazu, dir das Etikett der Vodka-Flasche vorzulesen.",
+  "Bring deine Zielperson dazu, einen neuen Drink zu erfinden.",
+
+  // --- KLASSISCHE PARTY- & SOZIALE AUFGABEN ---
+  "Bring deine Zielperson dazu, mit dir zu tanzen.",
+  "Bring deine Zielperson dazu, dich zu fragen, welche Zeit es ist.",
   "Bring deine Zielperson dazu, dir ein High-Five zu geben.",
-  "Bring deine Zielperson dazu, mit dir Stein-Schere-Papier zu spielen.",
-  "Bring deine Zielperson dazu, deinen Namen laut zu sagen.",
-  "Bring deine Zielperson dazu, dir ein Kompliment zu machen.",
-  "Bring deine Zielperson dazu, mit dir kurz zu tanzen.",
-  "Bring deine Zielperson dazu, dir einen Spitznamen zu geben.",
-  "Bring deine Zielperson dazu, mit dir ein Gruppenfoto zu machen.",
-  "Bring deine Zielperson dazu, dir einen Snack anzubieten.",
-  "Bring deine Zielperson dazu, mit dir die Plätze zu tauschen.",
-  "Bring deine Zielperson dazu, dir ein Lied vorzuspielen.",
-  "Bring deine Zielperson dazu, mit dir ein kurzes Video aufzunehmen.",
   "Bring deine Zielperson dazu, dir einen Fistbump zu geben.",
-  "Bring deine Zielperson dazu, mit dir ein Daumenkampf-Duell zu machen.",
-  "Bring deine Zielperson dazu, dir einen Kaugummi anzubieten.",
-  "Bring deine Zielperson dazu, mit dir ein Kartenspiel zu spielen.",
-  "Bring deine Zielperson dazu, dir ein lustiges Foto zu zeigen.",
-  "Bring deine Zielperson dazu, mit dir kurz nach draußen zu gehen.",
-  "Bring deine Zielperson dazu, dir einen Stift zu leihen.",
-  "Bring deine Zielperson dazu, mit dir ein Lied mitzusingen.",
-  "Bring deine Zielperson dazu, dir eine Serviette zu bringen.",
-  "Bring deine Zielperson dazu, mit dir eine Runde Tischfußball zu spielen.",
-  "Bring deine Zielperson dazu, dir einen Sitzplatz freizuhalten.",
-  "Bring deine Zielperson dazu, mit dir ein Foto im Spiegel zu machen.",
-  "Bring deine Zielperson dazu, dir ein Meme zu zeigen.",
-  "Bring deine Zielperson dazu, mit dir eine Runde eines Gesellschaftsspiels zu spielen.",
-  "Bring deine Zielperson dazu, dir einen Gegenstand zu reichen.",
-  "Bring deine Zielperson dazu, mit dir einen kurzen Applaus zu starten.",
-  "Bring deine Zielperson dazu, dir einen Snack zu empfehlen.",
-  "Bring deine Zielperson dazu, mit dir ein kurzes Video aufzunehmen.",
-  "Bring deine Zielperson dazu, dir einen Platz neben sich anzubieten.",
-  "Bring deine Zielperson dazu, mit dir einen Handschlag zu erfinden.",
-  "Bring deine Zielperson dazu, dir ein Foto aus ihrer Galerie zu zeigen.",
-  "Bring deine Zielperson dazu, mit dir eine Runde zu spielen.",
-  "Bring deine Zielperson dazu, dir einen Keks anzubieten.",
-  "Bring deine Zielperson dazu, mit dir ein lustiges Gruppenfoto zu machen.",
-  "Bring deine Zielperson dazu, dir einen Stuhl heranzuziehen.",
-  "Bring deine Zielperson dazu, mit dir einen kurzen Tanzschritt zu machen.",
-  "Bring deine Zielperson dazu, dir ein Lied zu empfehlen.",
-  "Bring deine Zielperson dazu, mit dir ein Foto mit Daumen hoch zu machen.",
-  "Bring deine Zielperson dazu, dir eine Süßigkeit zu geben.",
-  "Bring deine Zielperson dazu, mit dir eine Runde Karten zu spielen.",
-  "Bring deine Zielperson dazu, dir einen Platz am Tisch freizumachen.",
-  "Bring deine Zielperson dazu, mit dir ein kurzes Gruppen-Video aufzunehmen.",
-  "Bring deine Zielperson dazu, dir einen Löffel zu reichen.",
-  "Bring deine Zielperson dazu, mit dir einen Countdown herunterzuzählen.",
-  "Bring deine Zielperson dazu, dir ein lustiges Emoji zu zeigen.",
-  "Bring deine Zielperson dazu, mit dir ein gemeinsames Foto zu machen."
+  "Bring deine Zielperson dazu, mit dir die Plätze zu tauschen.",
+  "Bring deine Zielperson dazu, mit dir ein Selfie zu machen.",
+  "Bring deine Zielperson dazu, dir ein Kompliment zu machen.",
+  "Bring deine Zielperson dazu, deinen Namen laut zu rufen.",
+  "Bring deine Zielperson dazu, mit dir Stein-Schere-Papier zu spielen.",
+  "Bring deine Zielperson dazu, kurz mit dir nach draussen (oder auf den Balkon) zu gehen.",
+  "Bring deine Zielperson dazu, dir das Handy zu zeigen (z. B. ein Foto oder Meme).",
+  "Bring deine Zielperson dazu, dir einen Song vorzuschlagen oder aufzulegen.",
+  "Bring deine Zielperson dazu, mit dir kurz ein Lied mitzusingen.",
+  "Bring deine Zielperson dazu, dir einen Stift, ein Feuerzeug oder einen anderen Gegenstand zu leihen.",
+  "Bring deine Zielperson dazu, dir den Rücken zu klopfen oder dich kurz zu umarmen.",
+  "Bring deine Zielperson dazu, mit dir einen geheimen Handschlag zu machen.",
+  "Bring deine Zielperson dazu, einen Stuhl heranzuziehen oder dir einen Platz freizuhalten.",
+  "Bring deine Zielperson dazu, dich nach deinem Drink zu fragen.",
+  "Bring deine Zielperson dazu, mit dir ein kurzes Daumenkampf-Duell zu starten.",
+  "Bring deine Zielperson dazu, über einen richtig schlechten Witz von dir zu lachen."
 ];
 
+// Fisher-Yates Shuffle für komplett zufällige Reihenfolge
+function shuffle(arr){
+  const copy = [...arr];
+  for(let i = copy.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+let taskDeck = shuffle(TASKS);
+
+function getRandomTask(excludeTask = null){
+  if(taskDeck.length === 0){
+    taskDeck = shuffle(TASKS);
+  }
+  let idx = Math.floor(Math.random() * taskDeck.length);
+  if(excludeTask && taskDeck.length > 1 && taskDeck[idx] === excludeTask){
+    idx = (idx + 1) % taskDeck.length;
+  }
+  return taskDeck.splice(idx, 1)[0];
+}
+
 const $ = id => document.getElementById(id);
-let app, auth, db, uid, currentCode, currentName, busy=false, stopPublic=null, stopPrivate=null, stopAwards=null;
+let app, auth, db, uid, currentCode, currentName, busy=false, stopPublic=null, stopPrivate=null;
 const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
 function randomCode(){let s="";for(let i=0;i<6;i++)s+=alphabet[Math.floor(Math.random()*alphabet.length)];return s;}
-function newMission(players, selfUid){
+
+function newMission(players, selfUid, excludeTask = null){
   const others=Object.entries(players||{}).filter(([id,p])=>id!==selfUid);
   if(!others.length) return {target:"Noch niemand",task:"Warte, bis mindestens eine weitere Person beigetreten ist."};
   const [targetUid,target]=others[Math.floor(Math.random()*others.length)];
-  return {targetUid,target:target.name,task:TASKS[Math.floor(Math.random()*TASKS.length)],createdAt:Date.now()};
+  const task = getRandomTask(excludeTask);
+  return {targetUid,target:target.name,task,createdAt:Date.now()};
 }
+
 function showError(id,msg){$(id).textContent=msg;}
+
 function firebaseReady(){
   return firebaseConfig.apiKey.startsWith("HIER_")===false &&
     firebaseConfig.projectId.startsWith("HIER-")===false;
 }
+
 async function connect(){
-  if(!firebaseReady()) throw new Error("Firebase ist noch nicht eingerichtet. Bitte zuerst die Anleitung in README.txt befolgen.");
+  if(!firebaseReady()) throw new Error("Firebase ist noch nicht eingerichtet.");
   if(!app){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);}
   if(!auth.currentUser) await signInAnonymously(auth);
   uid=auth.currentUser.uid;
 }
+
 async function createRoom(){
   await connect();
   currentName=$("name").value.trim();
@@ -205,13 +244,13 @@ async function createRoom(){
   for(let i=0;i<8&&exists;i++){code=randomCode();exists=(await get(ref(db,`rooms/${code}/public`))).exists();}
   if(exists) throw new Error("Es konnte kein freier Einladungscode erstellt werden. Bitte nochmals versuchen.");
   currentCode=code;
-  // Schreibe die Felder einzeln, damit sie zu den Firebase-Regeln passen.
   await set(ref(db,`rooms/${code}/public/hostUid`),uid);
   await set(ref(db,`rooms/${code}/public/createdAt`),Date.now());
   await set(ref(db,`rooms/${code}/public/players/${uid}`),{name:currentName,score:0,joinedAt:Date.now()});
   await set(ref(db,`rooms/${code}/private/${uid}/mission`),{target:"Noch niemand",task:"Warte, bis mindestens eine weitere Person beigetreten ist."});
   enterGame();
 }
+
 async function joinRoom(){
   await connect();
   currentName=$("name").value.trim();
@@ -227,6 +266,7 @@ async function joinRoom(){
   await set(ref(db,`rooms/${currentCode}/private/${uid}/mission`),newMission(updated.players,uid));
   enterGame();
 }
+
 function enterGame(){
   $("setup").classList.add("hidden");$("game").classList.remove("hidden");$("roomCode").textContent=currentCode;
   if(stopPublic)stopPublic();if(stopPrivate)stopPrivate();
@@ -235,7 +275,6 @@ function enterGame(){
     const room=snap.val();if(!room){showError("gameError","Die Spielrunde ist nicht mehr verfügbar.");return;}
     const entries=Object.entries(room.players||{}).sort((a,b)=>(b[1].score||0)-(a[1].score||0));
     $("scoreboard").innerHTML=entries.map(([id,p],i)=>`<div class="player"><span>${i+1}. ${escapeHtml(p.name)} ${id===uid?'(du)':''}</span><strong>${Number(p.score)||0} Pkt.</strong></div>`).join("");
-    // Der Host aktualisiert nur seine eigene private Mission, sobald jemand beitritt.
     if(room.hostUid===uid && entries.length>=2 && !hostMissionUpdating){
       hostMissionUpdating=true;
       try{
@@ -248,25 +287,19 @@ function enterGame(){
       finally{hostMissionUpdating=false;}
     }
   });
-  if(stopAwards)stopAwards();
-  stopAwards=onChildAdded(ref(db,`rooms/${currentCode}/skipAwards/${uid}`),async snap=>{
-    try{
-      await runTransaction(ref(db,`rooms/${currentCode}/public/players/${uid}/score`),v=>(Number(v)||0)+1);
-      await remove(snap.ref);
-      $("missionMsg").textContent="Du hesch en Skip-Punkt übercho! +1 Punkt.";
-    }catch(e){showError("gameError",e.message||"Skip-Punkt het nöd chöne gspeicheret werde.");}
-  });
   stopPrivate=onValue(ref(db,`rooms/${currentCode}/private/${uid}/mission`),snap=>{
     const m=snap.val();
-    if(!m){$("missionArea").innerHTML='<p class="muted">Noch keine Mission vorhanden.</p>';$("doneBtn").disabled=true;return;}
+    if(!m){$("missionArea").innerHTML='<p class="muted">Noch keine Mission vorhanden.</p>';$("doneBtn").disabled=true;$("skipBtn").disabled=true;return;}
     $("missionArea").innerHTML=`<div class="muted small">DEINE ZIELPERSON</div><div class="target">${escapeHtml(m.target||"")}</div><div class="task">${escapeHtml(m.task||"")}</div>`;
     $("doneBtn").disabled=!m.targetUid || busy;
     $("skipBtn").disabled=!m.targetUid || busy;
   });
 }
+
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
 async function completeMission(){
-  if(busy)return;busy=true;$("doneBtn").disabled=true;showError("gameError","");
+  if(busy)return;busy=true;$("doneBtn").disabled=true;$("skipBtn").disabled=true;showError("gameError","");
   try{
     const pubRef=ref(db,`rooms/${currentCode}/public`), privRef=ref(db,`rooms/${currentCode}/private/${uid}/mission`);
     const [roomSnap,missionSnap]=await Promise.all([get(pubRef),get(privRef)]);
@@ -274,24 +307,23 @@ async function completeMission(){
     const room=roomSnap.val(), mission=missionSnap.val();
     if(!mission.targetUid)throw new Error("Diese Mission kann noch nicht abgeschlossen werden.");
     await runTransaction(ref(db,`rooms/${currentCode}/public/players/${uid}/score`),v=>(Number(v)||0)+1);
-    await set(privRef,newMission(room.players,uid));
+    await set(privRef,newMission(room.players,uid,mission.task));
     $("missionMsg").textContent="Punkt erhalten! Deine nächste Mission ist bereit.";
   }catch(e){showError("gameError",e.message||"Fehler beim Speichern.");}
-  finally{busy=false;$("doneBtn").disabled=false;}
+  finally{busy=false;$("doneBtn").disabled=false;$("skipBtn").disabled=false;}
 }
+
 async function skipMission(){
-  if(busy)return;busy=true;$("skipBtn").disabled=true;$ ("doneBtn").disabled=true;showError("gameError","");
+  if(busy)return;busy=true;$("skipBtn").disabled=true;$("doneBtn").disabled=true;showError("gameError","");
   try{
-    const privRef=ref(db,`rooms/${currentCode}/private/${uid}/mission`);
-    const [roomSnap,missionSnap]=await Promise.all([get(ref(db,`rooms/${currentCode}/public`)),get(privRef)]);
-    if(!roomSnap.exists()||!missionSnap.exists())throw new Error("Die Runde oder Mission isch nüm verfügbar.");
+    const pubRef=ref(db,`rooms/${currentCode}/public`), privRef=ref(db,`rooms/${currentCode}/private/${uid}/mission`);
+    const [roomSnap,missionSnap]=await Promise.all([get(pubRef),get(privRef)]);
+    if(!roomSnap.exists()||!missionSnap.exists())throw new Error("Die Runde oder Mission ist nicht mehr verfügbar.");
     const room=roomSnap.val(), mission=missionSnap.val();
-    if(!mission.targetUid)throw new Error("Es git no kei Zielperson.");
-    const eventId=`${Date.now()}_${uid}`;
-    await set(ref(db,`rooms/${currentCode}/skipAwards/${mission.targetUid}/${eventId}`),{from:uid,createdAt:Date.now()});
-    await set(privRef,newMission(room.players,uid));
-    $("missionMsg").textContent=`Mission übersprunge. ${mission.target} bechunnt en Punkt.`;
-  }catch(e){showError("gameError",e.message||"Fehler bim Überspringe.");}
+    if(!mission.targetUid)throw new Error("Es gibt noch keine Zielperson.");
+    await set(privRef,newMission(room.players,uid,mission.task));
+    $("missionMsg").textContent="Mission übersprungen.";
+  }catch(e){showError("gameError",e.message||"Fehler beim Überspringen.");}
   finally{busy=false;$("doneBtn").disabled=false;$("skipBtn").disabled=false;}
 }
 
@@ -300,7 +332,7 @@ $("joinBtn").addEventListener("click",async()=>{try{showError("setupError","");$
 $("doneBtn").addEventListener("click",completeMission);
 $("skipBtn").addEventListener("click",skipMission);
 $("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(currentCode);$("copyBtn").textContent="Kopiert!";}catch{$("copyBtn").textContent="Code: "+currentCode;}});
-$("leaveBtn").addEventListener("click",()=>{if(stopPublic)stopPublic();if(stopPrivate)stopPrivate();if(stopAwards)stopAwards();currentCode=null;$("game").classList.add("hidden");$("setup").classList.remove("hidden");});
+$("leaveBtn").addEventListener("click",()=>{if(stopPublic)stopPublic();if(stopPrivate)stopPrivate();currentCode=null;$("game").classList.add("hidden");$("setup").classList.remove("hidden");});
 </script>
 </body>
 </html>
