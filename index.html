@@ -125,7 +125,10 @@ async function createRoom(){
   for(let i=0;i<8&&exists;i++){code=randomCode();exists=(await get(ref(db,`rooms/${code}/public`))).exists();}
   if(exists) throw new Error("Es konnte kein freier Einladungscode erstellt werden. Bitte nochmals versuchen.");
   currentCode=code;
-  await set(ref(db,`rooms/${code}/public`),{hostUid:uid,createdAt:Date.now(),players:{[uid]:{name:currentName,score:0,joinedAt:Date.now()}}});
+  // Schreibe die Felder einzeln, damit sie zu den Firebase-Regeln passen.
+  await set(ref(db,`rooms/${code}/public/hostUid`),uid);
+  await set(ref(db,`rooms/${code}/public/createdAt`),Date.now());
+  await set(ref(db,`rooms/${code}/public/players/${uid}`),{name:currentName,score:0,joinedAt:Date.now()});
   await set(ref(db,`rooms/${code}/private/${uid}/mission`),{target:"Noch niemand",task:"Warte, bis mindestens eine weitere Person beigetreten ist."});
   enterGame();
 }
