@@ -44,7 +44,7 @@ footer{color:#777;text-align:center;font-size:.75rem;margin-top:28px}
     <div class="card">
       <h2>Deine geheime Mission</h2>
       <div id="missionArea" class="mission"><p class="muted">Mission wird geladen …</p></div>
-      <button id="doneBtn" class="success" disabled>GESCHAFFT! +1 PUNKT</button>
+      <div class="row"><button id="doneBtn" class="success" disabled>GESCHAFFT! +1 PUNKT</button><button id="skipBtn" class="secondary" disabled>SKIP: Zielperson +1</button></div>
       <p id="missionMsg" class="muted small"></p>
     </div>
     <div class="card">
@@ -60,7 +60,7 @@ footer{color:#777;text-align:center;font-size:.75rem;margin-top:28px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getDatabase, ref, get, set, update, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { getDatabase, ref, get, set, update, onValue, onChildAdded, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
 /* 1) Firebase Console > Project settings > Your apps: hier deine Web-Konfiguration einsetzen. */
 const firebaseConfig = {
@@ -74,30 +74,30 @@ const firebaseConfig = {
 };
 
 const TASKS = [
-"Bringe deine Zielperson dazu, dreimal deinen Namen zu sagen.",
-"Bringe deine Zielperson dazu, ein Selfie mit dir zu machen.",
-"Bringe deine Zielperson dazu, das Wort «Legende» zu sagen.",
-"Bringe deine Zielperson dazu, dir freiwillig einen Gegenstand zu zeigen.",
-"Bringe deine Zielperson dazu, ein Lied zu summen.",
-"Bringe deine Zielperson dazu, dich nach der Uhrzeit zu fragen.",
-"Bringe deine Zielperson dazu, dir ein Kompliment zu machen.",
-"Bringe deine Zielperson dazu, einen Witz zu erzählen.",
-"Bringe deine Zielperson dazu, sich freiwillig neben dich zu setzen.",
-"Bringe deine Zielperson dazu, ein Tier nachzuahmen.",
-"Bringe deine Zielperson dazu, eine kurze Geschichte zu erzählen.",
-"Bringe deine Zielperson dazu, mit dir ein Foto zu machen.",
-"Bringe deine Zielperson dazu, das Wort «Eingefädelt» zu sagen.",
-"Bringe deine Zielperson dazu, dir eine High-Five zu geben.",
-"Bringe deine Zielperson dazu, eine bestimmte Farbe zu nennen.",
-"Bringe deine Zielperson dazu, dir eine Frage zu stellen.",
-"Bringe deine Zielperson dazu, mit dir ein kurzes Spiel zu spielen.",
-"Bringe deine Zielperson dazu, einen Gegenstand zu suchen.",
-"Bringe deine Zielperson dazu, ein Kompliment über jemand anderen zu machen.",
-"Bringe deine Zielperson dazu, freiwillig etwas zu erzählen."
+"Bring dini Zielperson dezue, di nach dim Lieblingsfilm z frage.",
+"Bring dini Zielperson dezue, mit dir Schere-Stein-Papier z spiele.",
+"Bring dini Zielperson dezue, es bestimmts Wort z säge: «Ananas».",
+"Bring dini Zielperson dezue, dir es Lied z empfehle.",
+"Bring dini Zielperson dezue, mit dir es schnälls Selfie z mache.",
+"Bring dini Zielperson dezue, dir es Rätsel z stelle.",
+"Bring dini Zielperson dezue, e lustigi Erinnerig z verzelle.",
+"Bring dini Zielperson dezue, mit dir aastoosse (mit eme alkoholfreie Getränk).",
+"Bring dini Zielperson dezue, dir es High-Five z geh.",
+"Bring dini Zielperson dezue, es Tiergrüsch z mache.",
+"Bring dini Zielperson dezue, di nach de Uhrziit z frage.",
+"Bring dini Zielperson dezue, dir es Kompliment z mache.",
+"Bring dini Zielperson dezue, mit dir 10 Sekunde z tanze.",
+"Bring dini Zielperson dezue, e Farbe z nenne, wo du ussuchsch.",
+"Bring dini Zielperson dezue, mit dir es Gruppenfoto z mache.",
+"Bring dini Zielperson dezue, di öppis über dini Hobby z frage.",
+"Bring dini Zielperson dezue, es bekannts Filmzitat z errate.",
+"Bring dini Zielperson dezue, mit dir en Zungenbrecher z probiere.",
+"Bring dini Zielperson dezue, dir en Witz z verzelle.",
+"Bring dini Zielperson dezue, mit dir e Münz z werfe und Kopf oder Zahl z rate."
 ];
 
 const $ = id => document.getElementById(id);
-let app, auth, db, uid, currentCode, currentName, busy=false, stopPublic=null, stopPrivate=null;
+let app, auth, db, uid, currentCode, currentName, busy=false, stopPublic=null, stopPrivate=null, stopAwards=null;
 const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function randomCode(){let s="";for(let i=0;i<6;i++)s+=alphabet[Math.floor(Math.random()*alphabet.length)];return s;}
 function newMission(players, selfUid){
@@ -168,11 +168,20 @@ function enterGame(){
       finally{hostMissionUpdating=false;}
     }
   });
+  if(stopAwards)stopAwards();
+  stopAwards=onChildAdded(ref(db,`rooms/${currentCode}/skipAwards/${uid}`),async snap=>{
+    try{
+      await runTransaction(ref(db,`rooms/${currentCode}/public/players/${uid}/score`),v=>(Number(v)||0)+1);
+      await remove(snap.ref);
+      $("missionMsg").textContent="Du hesch en Skip-Punkt übercho! +1 Punkt.";
+    }catch(e){showError("gameError",e.message||"Skip-Punkt het nöd chöne gspeicheret werde.");}
+  });
   stopPrivate=onValue(ref(db,`rooms/${currentCode}/private/${uid}/mission`),snap=>{
     const m=snap.val();
     if(!m){$("missionArea").innerHTML='<p class="muted">Noch keine Mission vorhanden.</p>';$("doneBtn").disabled=true;return;}
     $("missionArea").innerHTML=`<div class="muted small">DEINE ZIELPERSON</div><div class="target">${escapeHtml(m.target||"")}</div><div class="task">${escapeHtml(m.task||"")}</div>`;
     $("doneBtn").disabled=!m.targetUid || busy;
+    $("skipBtn").disabled=!m.targetUid || busy;
   });
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -190,11 +199,28 @@ async function completeMission(){
   }catch(e){showError("gameError",e.message||"Fehler beim Speichern.");}
   finally{busy=false;$("doneBtn").disabled=false;}
 }
+async function skipMission(){
+  if(busy)return;busy=true;$("skipBtn").disabled=true;$ ("doneBtn").disabled=true;showError("gameError","");
+  try{
+    const privRef=ref(db,`rooms/${currentCode}/private/${uid}/mission`);
+    const [roomSnap,missionSnap]=await Promise.all([get(ref(db,`rooms/${currentCode}/public`)),get(privRef)]);
+    if(!roomSnap.exists()||!missionSnap.exists())throw new Error("Die Runde oder Mission isch nüm verfügbar.");
+    const room=roomSnap.val(), mission=missionSnap.val();
+    if(!mission.targetUid)throw new Error("Es git no kei Zielperson.");
+    const eventId=`${Date.now()}_${uid}`;
+    await set(ref(db,`rooms/${currentCode}/skipAwards/${mission.targetUid}/${eventId}`),{from:uid,createdAt:Date.now()});
+    await set(privRef,newMission(room.players,uid));
+    $("missionMsg").textContent=`Mission übersprunge. ${mission.target} bechunnt en Punkt.`;
+  }catch(e){showError("gameError",e.message||"Fehler bim Überspringe.");}
+  finally{busy=false;$("doneBtn").disabled=false;$("skipBtn").disabled=false;}
+}
+
 $("createBtn").addEventListener("click",async()=>{try{showError("setupError","");$("createBtn").disabled=true;await createRoom();}catch(e){showError("setupError",e.message);}finally{$("createBtn").disabled=false;}});
 $("joinBtn").addEventListener("click",async()=>{try{showError("setupError","");$("joinBtn").disabled=true;await joinRoom();}catch(e){showError("setupError",e.message);}finally{$("joinBtn").disabled=false;}});
 $("doneBtn").addEventListener("click",completeMission);
+$("skipBtn").addEventListener("click",skipMission);
 $("copyBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(currentCode);$("copyBtn").textContent="Kopiert!";}catch{$("copyBtn").textContent="Code: "+currentCode;}});
-$("leaveBtn").addEventListener("click",()=>{if(stopPublic)stopPublic();if(stopPrivate)stopPrivate();currentCode=null;$("game").classList.add("hidden");$("setup").classList.remove("hidden");});
+$("leaveBtn").addEventListener("click",()=>{if(stopPublic)stopPublic();if(stopPrivate)stopPrivate();if(stopAwards)stopAwards();currentCode=null;$("game").classList.add("hidden");$("setup").classList.remove("hidden");});
 </script>
 </body>
 </html>

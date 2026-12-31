@@ -6,12 +6,8 @@
       "$code": {
         "public": {
           ".read": true,
-          "hostUid": {
-            ".write": "auth != null && !data.exists() && newData.val() == auth.uid"
-          },
-          "createdAt": {
-            ".write": "auth != null && !data.exists()"
-          },
+          "hostUid": { ".write": "auth != null && !data.exists() && newData.val() == auth.uid" },
+          "createdAt": { ".write": "auth != null && !data.exists()" },
           "players": {
             "$uid": {
               ".write": "auth != null && auth.uid == $uid",
@@ -23,6 +19,12 @@
           "$uid": {
             ".read": "auth != null && auth.uid == $uid",
             ".write": "auth != null && auth.uid == $uid"
+          }
+        },
+        "skipAwards": {
+          "$targetUid": {
+            ".read": "auth != null && auth.uid == $targetUid",
+            "$eventId": { ".write": "auth != null" }
           }
         }
       }
